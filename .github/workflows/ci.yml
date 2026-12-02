@@ -107,4 +107,4 @@ jobs:
         run: poetry install --with dev,docs
 
       - name: Deploy docs to GitHub Pages
-        run: poetry run mkdocs gh-deploy --force -f docs/mkdocs.yml
+        run: poetry run mkdocs gh-deploy --force -f mkdocs.yml

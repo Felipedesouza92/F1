@@ -49,100 +49,81 @@ def _parse_items(raw_list: list[dict[str, Any]], model_cls: Any) -> list[Any]:
     return valid
 
 
-class OpenF1MeetingRepository(MeetingRepository):
-    """Repositório de reuniões/GPs."""
+class _BaseOpenF1Repository:
+    """Base compartilhada para repositórios HTTP da OpenF1."""
 
     def __init__(self, client: HttpClient) -> None:
         self._client = client
+
+    def _fetch(
+        self, endpoint: str, params: dict[str, Any], model_cls: Any
+    ) -> list[Any]:
+        raw = self._client.get(endpoint, params)
+        return _parse_items(raw, model_cls)
+
+
+class OpenF1MeetingRepository(_BaseOpenF1Repository, MeetingRepository):
+    """Repositório de reuniões/GPs."""
 
     def list(self, year: int) -> list[Meeting]:
         """Lista meetings de um ano."""
-        raw = self._client.get("meetings", {"year": year})
-        return _parse_items(raw, Meeting)
+        return self._fetch("meetings", {"year": year}, Meeting)
 
 
-class OpenF1SessionRepository(SessionRepository):
+class OpenF1SessionRepository(_BaseOpenF1Repository, SessionRepository):
     """Repositório de sessões."""
-
-    def __init__(self, client: HttpClient) -> None:
-        self._client = client
 
     def list(self, meeting_key: int) -> list[Session]:
         """Lista sessões de um meeting."""
-        raw = self._client.get("sessions", {"meeting_key": meeting_key})
-        return _parse_items(raw, Session)
+        return self._fetch("sessions", {"meeting_key": meeting_key}, Session)
 
 
-class OpenF1DriverRepository(DriverRepository):
+class OpenF1DriverRepository(_BaseOpenF1Repository, DriverRepository):
     """Repositório de pilotos."""
-
-    def __init__(self, client: HttpClient) -> None:
-        self._client = client
 
     def list(self, session_key: int) -> list[Driver]:
         """Lista pilotos de uma sessão."""
-        raw = self._client.get("drivers", {"session_key": session_key})
-        return _parse_items(raw, Driver)
+        return self._fetch("drivers", {"session_key": session_key}, Driver)
 
 
-class OpenF1LapRepository(LapRepository):
+class OpenF1LapRepository(_BaseOpenF1Repository, LapRepository):
     """Repositório de voltas."""
-
-    def __init__(self, client: HttpClient) -> None:
-        self._client = client
 
     def list(self, session_key: int, driver_number: int | None = None) -> list[Lap]:
         """Lista voltas de uma sessão."""
         params: dict[str, Any] = {"session_key": session_key}
         if driver_number is not None:
             params["driver_number"] = driver_number
-        raw = self._client.get("laps", params)
-        return _parse_items(raw, Lap)
+        return self._fetch("laps", params, Lap)
 
 
-class OpenF1StintRepository(StintRepository):
+class OpenF1StintRepository(_BaseOpenF1Repository, StintRepository):
     """Repositório de stints."""
-
-    def __init__(self, client: HttpClient) -> None:
-        self._client = client
 
     def list(self, session_key: int) -> list[Stint]:
         """Lista stints de uma sessão."""
-        raw = self._client.get("stints", {"session_key": session_key})
-        return _parse_items(raw, Stint)
+        return self._fetch("stints", {"session_key": session_key}, Stint)
 
 
-class OpenF1PitRepository(PitRepository):
+class OpenF1PitRepository(_BaseOpenF1Repository, PitRepository):
     """Repositório de pit stops."""
-
-    def __init__(self, client: HttpClient) -> None:
-        self._client = client
 
     def list(self, session_key: int) -> list[PitStop]:
         """Lista pit stops de uma sessão."""
-        raw = self._client.get("pit", {"session_key": session_key})
-        return _parse_items(raw, PitStop)
+        return self._fetch("pit", {"session_key": session_key}, PitStop)
 
 
-class OpenF1SessionResultRepository(SessionResultRepository):
+class OpenF1SessionResultRepository(_BaseOpenF1Repository, SessionResultRepository):
     """Repositório de resultados da sessão."""
-
-    def __init__(self, client: HttpClient) -> None:
-        self._client = client
 
     def list(self, session_key: int) -> list[SessionResult]:
         """Lista resultados de uma sessão."""
-        raw = self._client.get("position", {"session_key": session_key})
-        return _parse_items(raw, SessionResult)
+        return self._fetch("position", {"session_key": session_key}, SessionResult)
 
 
-class OpenF1WeatherRepository(WeatherRepository):
+class OpenF1WeatherRepository(_BaseOpenF1Repository, WeatherRepository):
     """Repositório de dados meteorológicos."""
-
-    def __init__(self, client: HttpClient) -> None:
-        self._client = client
 
     def list(self, session_key: int) -> list[Weather]:
         """Lista medições meteorológicas de uma sessão."""
-        raw = self._client.get("weather", {"session_key": session_key})
-        return _parse_items(raw, Weather)
+        return self._fetch("weather", {"session_key": session_key}, Weather)

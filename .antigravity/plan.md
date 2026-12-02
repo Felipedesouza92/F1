@@ -2,7 +2,7 @@
 
 ## Contexto
 
-Este plano define a criação de um projeto Python para consumir a **OpenF1 API** (`https://api.openf1.org/v1/`) e expor um dashboard interativo de telemetria, voltas, pilotos e sessões da Fórmula 1. O projeto deve seguir integralmente o padrão de engenharia descrito em [.claude/SKILL.md](.claude/SKILL.md) (Poetry, arquitetura em camadas, Ruff, pytest ≥50%, MkDocs Material) e usar os endpoints documentados em [.claude/doc_api.md](.claude/doc_api.md).
+Este plano define a criação de um projeto Python para consumir a **OpenF1 API** (`https://api.openf1.org/v1/`) e expor um dashboard interativo de telemetria, voltas, pilotos e sessões da Fórmula 1. O projeto deve seguir integralmente o padrão de engenharia descrito em [SKILL.md](SKILL.md) (Poetry, arquitetura em camadas, Ruff, pytest ≥50%, MkDocs Material) e usar os endpoints documentados em [doc_api.md](doc_api.md).
 
 A motivação é entregar uma base reproduzível, testável e documentada que permita explorar dados históricos de F1 (a partir de 2023) sem autenticação, com possibilidade futura de plugar dados em tempo real.
 
@@ -12,21 +12,21 @@ A motivação é entregar uma base reproduzível, testável e documentada que pe
 
 | Item | Escolha | Justificativa |
 |---|---|---|
-| Gerenciador | Poetry | Obrigatório por [SKILL.md §2](.claude/SKILL.md) |
+| Gerenciador | Poetry | Obrigatório por [SKILL.md §2](SKILL.md) |
 | Python | `^3.12` | Compatível com Streamlit e dependências |
 | HTTP | `httpx` + retry/backoff | Cliente moderno, suporta timeouts |
 | Modelos | `pydantic` v2 | Validação tipada dos payloads OpenF1 |
 | UI | `streamlit` (`<2.0.0`) | Dashboard rápido, pinado por pandas `<3` |
-| Lint/Format | `ruff` | Obrigatório por [SKILL.md §4.2](.claude/SKILL.md) |
+| Lint/Format | `ruff` | Obrigatório por [SKILL.md §4.2](SKILL.md) |
 | Testes | `pytest` + `pytest-cov` + `pytest-mock` | Cobertura mínima 50% |
-| Docs | `mkdocs-material` | Obrigatório por [SKILL.md §6](.claude/SKILL.md) |
+| Docs | `mkdocs-material` | Obrigatório por [SKILL.md §6](SKILL.md) |
 | Config | `python-dotenv` | `.env` para `ENVIRONMENT`, base URL |
 
 ---
 
 ## 2. Estrutura de Diretórios
 
-Segue o layout exigido em [SKILL.md §1](.claude/SKILL.md):
+Seguinte ao layout exigido em [SKILL.md §1](SKILL.md):
 
 ```
 F1/
@@ -40,23 +40,31 @@ F1/
 ├── src/
 │   └── f1/
 │       ├── __init__.py
-│       ├── dashboard.py            # composition root Streamlit
+│       ├── dashboard/
+│       │   ├── __init__.py
+│       │   ├── app.py                  # composition root Streamlit
+│       │   ├── charts.py               # gráficos Plotly
+│       │   └── components.py           # componentes reutilizáveis UI
 │       ├── ingestion/
 │       │   ├── __init__.py
-│       │   ├── http_client.py      # HttpClient com retry/backoff
-│       │   └── openf1_client.py    # repos concretos (Meetings, Sessions, Drivers, Laps, ...)
+│       │   ├── http_client.py          # HttpClient com retry/backoff
+│       │   └── openf1_repositories.py  # repos concretos (Meetings, Sessions, Drivers, Laps, ...)
 │       ├── processing/
 │       │   ├── __init__.py
-│       │   └── lap_processor.py    # filter_valid_laps, build_driver_index, compute_top_n_laps
+│       │   ├── formatting.py           # formatação de tempos/dados
+│       │   ├── laps.py                 # filter_valid_laps, build_driver_index, compute_top_n_laps
+│       │   ├── results.py              # build_classification
+│       │   ├── stints.py               # build_stint_timeline, pit_summary
+│       │   └── weather.py              # summarize_weather
 │       ├── domain/
 │       │   ├── __init__.py
-│       │   ├── models.py           # Meeting, Session, Driver, Lap, FastestLapEntry, Stint, Weather
-│       │   ├── repositories.py     # ABCs por endpoint
-│       │   └── services.py         # F1DashboardService
+│       │   ├── models.py               # Meeting, Session, Driver, Lap, FastestLapEntry, Stint, Weather
+│       │   ├── repositories.py         # ABCs por endpoint
+│       │   └── services.py             # F1DashboardService
 │       └── utils/
 │           ├── __init__.py
-│           ├── config.py           # carrega .env (BASE_URL, ENVIRONMENT, TIMEOUT)
-│           └── logger.py           # get_logger
+│           ├── config.py               # carrega .env (BASE_URL, ENVIRONMENT, TIMEOUT)
+│           └── logger.py               # get_logger
 ├── tests/
 │   ├── __init__.py
 │   ├── conftest.py
@@ -81,10 +89,10 @@ F1/
 
 ## 3. Camadas e Responsabilidades
 
-Conforme [SKILL.md §3](.claude/SKILL.md), regra de dependência: **UI → Domain ← Ingestion / Processing**. `domain/` não importa infraestrutura.
+Conforme [SKILL.md §3](SKILL.md), regra de dependência: **UI → Domain ← Ingestion / Processing**. `domain/` não importa infraestrutura.
 
 ### 3.1 `domain/models.py` (Pydantic v2)
-Modelos espelhando o payload da OpenF1 ([doc_api.md](.claude/doc_api.md)):
+Modelos espelhando o payload da OpenF1 ([doc_api.md](doc_api.md)):
 - `Meeting` — `meeting_key`, `meeting_name`, `country_name`, `circuit_short_name`, `year`, `date_start`
 - `Session` — `session_key`, `session_name`, `session_type`, `date_start`, `date_end`, `country_name`, `year`
 - `Driver` — `driver_number`, `full_name`, `name_acronym`, `team_name`, `team_colour`, `headshot_url`
@@ -100,27 +108,29 @@ ABCs (uma por endpoint usado):
 - `LapRepository.list(session_key, driver_number=None)`
 
 ### 3.3 `domain/services.py`
-`F1DashboardService` recebe os 4 repositórios por injeção de dependência ([SKILL.md §3.4](.claude/SKILL.md)). Expõe:
+`F1DashboardService` recebe os repositórios por injeção de dependência ([SKILL.md §3.4](SKILL.md)). Expõe:
 - `list_meetings(year)`
 - `list_sessions(meeting_key)`
 - `get_session_overview(session_key)` → drivers + top N voltas + estatísticas
 - `get_top_n_fastest_laps(session_key, n=10)`
 
-### 3.4 `processing/lap_processor.py` (puro, sem I/O)
-- `filter_valid_laps(laps: list[Lap]) -> list[Lap]` — remove voltas sem `lap_duration` ou `is_pit_out_lap`
-- `build_driver_index(drivers: list[Driver]) -> dict[int, Driver]`
-- `compute_top_n_laps(laps, drivers_index, n) -> list[FastestLapEntry]`
+### 3.4 `processing/` (puro, sem I/O)
+- `laps.py`: `filter_valid_laps`, `build_driver_index`, `compute_top_n_laps`, `lap_time_series`
+- `results.py`: `build_classification`
+- `stints.py`: `build_stint_timeline`, `pit_summary`
+- `weather.py`: `summarize_weather`
+- `formatting.py`: `format_lap_time`
 
 ### 3.5 `ingestion/http_client.py`
-`HttpClient` com `httpx`, timeout configurável, retry exponencial (3 tentativas) em 5xx e timeout. Suporta filtros via query string (operadores `=`, `>=`, `<=`, `>`, `<` conforme [doc_api.md](.claude/doc_api.md)).
+`HttpClient` com `httpx`, timeout configurável, retry exponencial (3 tentativas) em 5xx e timeout. Suporta filtros via query string (operadores `=`, `>=`, `<=`, `>`, `<` conforme [doc_api.md](doc_api.md)).
 
-### 3.6 `ingestion/openf1_client.py`
-Implementações concretas das ABCs. Cada repo:
+### 3.6 `ingestion/openf1_repositories.py`
+Implementações concretas das ABCs herdando de `_BaseOpenF1Repository`. Cada repo:
 - monta query com `session_key`/`meeting_key`/etc.
 - chama `HttpClient.get`
 - valida cada item com Pydantic, **logando e ignorando** itens inválidos (resiliência)
 
-### 3.7 `dashboard.py` (Streamlit)
+### 3.7 `dashboard/app.py` (Streamlit)
 Composition root: instancia `HttpClient`, repos concretos, `F1DashboardService`. Páginas:
 1. Seleção de temporada → meeting → sessão
 2. Tabela de Top 10 voltas mais rápidas (com cores da equipe)
@@ -132,7 +142,7 @@ Usa `@st.cache_resource` (service singleton) e `@st.cache_data` (resultados por 
 ## 4. Configuração e Qualidade
 
 ### 4.1 `pyproject.toml` essencial
-Conforme [SKILL.md §2.5 e §4.2](.claude/SKILL.md): pacote `f1` em `src/`, grupos `dev` e `docs`, configuração Ruff (`line-length=88`, regras `E,W,F,I,B,C4,UP,N`, `known-first-party=["f1"]`) e `pytest` (`testpaths=["tests"]`, `--cov=src/f1 --cov-fail-under=50`).
+Conforme [SKILL.md §2.5 e §4.2](SKILL.md): pacote `f1` em `src/`, grupos `dev` e `docs`, configuração Ruff (`line-length=88`, regras `E,W,F,I,B,C4,UP,N`, `known-first-party=["f1"]`) e `pytest` (`testpaths=["tests"]`, `--cov=src/f1 --cov-fail-under=50`).
 
 ### 4.2 `.env.example`
 ```
@@ -146,8 +156,8 @@ LOG_LEVEL=INFO
 Hooks: `ruff` (`--fix`), `ruff-format`, `detect-secrets`, `trailing-whitespace`, `check-yaml`, `check-toml`.
 
 ### 4.4 Padrões obrigatórios
-- Type hints em todas as funções públicas ([SKILL.md §7.1](.claude/SKILL.md))
-- `get_logger(__name__)` ao invés de `print` ([SKILL.md §7.2](.claude/SKILL.md))
+- Type hints em todas as funções públicas ([SKILL.md §7.1](SKILL.md))
+- `get_logger(__name__)` ao invés de `print` ([SKILL.md §7.2](SKILL.md))
 - Imports absolutos `from f1.<pkg>...` ([SKILL.md §9.2](.claude/SKILL.md))
 - Nomenclatura: `snake_case` p/ funções e módulos, `PascalCase` p/ classes ([SKILL.md §9.1](.claude/SKILL.md))
 

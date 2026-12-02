@@ -55,7 +55,7 @@ def fastest_laps_bar(entries: list[FastestLapEntry]) -> go.Figure:
 
     fig.update_layout(
         **DARK_LAYOUT,
-        title="Top 10 Voltas Mais Rápidas",
+        title="Top 5 Voltas Mais Rápidas",
         xaxis={
             "title": "Duração (s)",
             "range": [min_x, max_x],

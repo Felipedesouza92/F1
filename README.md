@@ -19,7 +19,7 @@ Este projeto foi criado como parte de uma aula pratica de Python, com foco em bo
 
 ```
 src/f1/
-  dashboard.py          # Aplicacao Streamlit (entry point)
+  dashboard/            # Aplicacao Streamlit (app.py, charts.py, components.py)
   domain/               # Modelos, repositorios e servicos
   ingestion/            # Clientes HTTP e integracao com OpenF1
   processing/           # Logica de processamento de voltas
@@ -38,7 +38,7 @@ poetry install --with dev
 ## Executar o Dashboard
 
 ```bash
-poetry run streamlit run src/f1/dashboard.py
+poetry run streamlit run src/f1/dashboard/app.py
 ```
 
 ## Testes
@@ -57,12 +57,8 @@ poetry run ruff check .
 
 ```bash
 # Servir localmente em http://127.0.0.1:8000
-poetry run task docs
+poetry run task docs-serve
 
 # Gerar build estatico
-poetry run task docs-build
-```
-
-```powershell
-poetry run streamlit run src/f1/dashboard/app.py
+poetry run task docs
 ```

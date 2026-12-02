@@ -126,5 +126,5 @@ docs = [
 test = "pytest tests/unit/"
 lint = "ruff check . && ruff format --check ."
 format = "ruff check . --fix && ruff format ."
-docs = "python -c \"import os, subprocess, sys; env = os.environ.copy(); env['NO_MKDOCS_2_WARNING'] = '1'; sys.exit(subprocess.run(['mkdocs', 'build', '-f', 'docs/mkdocs.yml', '--strict'], env=env).returncode)\""
-docs-serve = "python -c \"import os, subprocess, sys; env = os.environ.copy(); env['NO_MKDOCS_2_WARNING'] = '1'; sys.exit(subprocess.run(['mkdocs', 'serve', '-f', 'docs/mkdocs.yml'], env=env).returncode)\""
+docs = "python -c \"import os, subprocess, sys; env = os.environ.copy(); env['NO_MKDOCS_2_WARNING'] = '1'; sys.exit(subprocess.run(['mkdocs', 'build', '-f', 'mkdocs.yml', '--strict'], env=env).returncode)\""
+docs-serve = "python -c \"import os, subprocess, sys; env = os.environ.copy(); env['NO_MKDOCS_2_WARNING'] = '1'; sys.exit(subprocess.run(['mkdocs', 'serve', '-f', 'mkdocs.yml'], env=env).returncode)\""
